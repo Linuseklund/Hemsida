@@ -44,3 +44,5 @@ a canvas{height:clamp(11px,3.3vw,18px)}
 .palmer a{background:#49182a}
 .miami a{background:#311337}
 :is(.palmer,.miami) a:is(:hover,:focus-visible){background:#ffcf95}
+.miami main:has(a[href$="/film"]) h1 canvas{filter:drop-shadow(0 .32vmin 0 #411331)}
+.miami main:has(a[href$="/film"]) p canvas{margin-top:2.4vmin}

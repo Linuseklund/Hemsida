@@ -43,6 +43,22 @@
     {
       "source": "/miami/ai",
       "destination": "/index.html"
+    },
+    {
+      "source": "/original",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/original/film",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/original/photo",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/original/ai",
+      "destination": "/index.html"
     }
   ]
 }

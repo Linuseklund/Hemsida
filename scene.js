@@ -2,12 +2,11 @@
 const $=q=>document.querySelector(q);
 const route=location.pathname.split('/').filter(Boolean);
 const page=(route.at(-1)||'').toUpperCase();
-const beach=route[0]==='palmer', miami=route[0]==='miami', tropical=beach||miami;
-const prefix=tropical?'/'+route[0]:'';
-if(tropical){
- document.body.className=route[0];
- for(const link of document.querySelectorAll('nav a'))link.href=prefix+link.getAttribute('href');
-}
+const variant=['palmer','miami','original'].includes(route[0])?route[0]:'miami';
+const beach=variant==='palmer', miami=variant==='miami', tropical=beach||miami;
+const prefix=route[0]===variant?'/'+variant:'';
+document.body.className=variant;
+for(const link of document.querySelectorAll('nav a'))link.href=prefix+link.getAttribute('href');
 function screenTint(){
  $('#world').style.filter={AI:'hue-rotate(165deg)',PHOTO:'sepia(.7) saturate(1.5)',FILM:'grayscale(1) contrast(1.12)'}[page];
 }
@@ -58,11 +57,41 @@ function type(canvas,str,gap,big=false){
    });
    x+=width+gap+(ch===':'?1:0);
  }
+ if(big && !inner && miami)return raisedTitle(canvas,pixels,x-gap);
  canvas.width=x-gap;canvas.height=big?9:7;
  const pen=canvas.getContext('2d');
  for(let [i,j] of pixels){
    pen.fillStyle=big&&j===8?'#ffd19d':'#fff6dc';
    pen.fillRect(i,j,1,1);
+ }
+}
+// Subdivide each pixel so the stepped sides and bevel follow the glyph contours.
+function raisedTitle(canvas,pixels,width){
+ const unit=4;
+ canvas.width=width*unit+3;
+ canvas.height=9*unit+5;
+ const pen=canvas.getContext('2d');
+ const mask=new Set(pixels.map(([x,y])=>y*width+x));
+ const solid=(x,y)=>x>=0&&x<width&&mask.has(y*width+x);
+ const tile=(x,y,w,h,color)=>{
+   pen.fillStyle=color;
+   pen.fillRect(x,y,w,h);
+ };
+ for(let d=5;d>0;d--){
+   for(const [i,j] of pixels){
+     const x=i*unit+Math.round(d*.6),y=j*unit+d;
+     tile(x,y,unit,unit,d===5?'#381432':'#a73154');
+     if(!solid(i+1,j))tile(x+3,y,1,unit,d===5?'#381432':'#ec6355');
+   }
+ }
+ const face=['#fffef2','#fffcea','#fff9df','#fff6d6','#fff2cc','#ffedbe','#ffe4aa','#ffdb9c','#ffcb87'];
+ for(const [i,j] of pixels){
+   const x=i*unit,y=j*unit;
+   tile(x,y,unit,unit,face[j]);
+   if(!solid(i-1,j))tile(x,y,1,unit,'#fff8df');
+   if(!solid(i+1,j))tile(x+3,y,1,unit,'#ffb179');
+   if(!solid(i,j-1))tile(x,y,unit,1,'#ffffff');
+   if(!solid(i,j+1))tile(x,y+3,unit,1,'#ff996a');
  }
 }
 for(const el of document.querySelectorAll('h1,p,a,.record')){
@@ -90,12 +119,12 @@ function gradient(y,h,colors){
  colors.forEach((c,i)=>g.addColorStop(i/(colors.length-1),c));
  return g;
 }
-function layer(depth,draw){
+function layer(depth,draw,vertical=depth*.55){
  const buffer=document.createElement('canvas');
  buffer.width=W+40;buffer.height=H+32;
  ctx=buffer.getContext('2d');ctx.translate(20,16);
  draw();
- layers.push({buffer,depth});
+ layers.push({buffer,depth,vertical});
 }
 function disk(x,y,r,col){
  for(let dy=-r;dy<=r;dy++){
@@ -196,8 +225,9 @@ function landscape(){
    }
  });
  if(tropical){
-   layer(4,coast);
-   layer(9,beachFront);
+   layer(5,coast,0);
+   layer(12,beachFront);
+   layer(19,nearPalms);
    return;
  }
  ['#db627b','#a94c7c','#6b3b73','#39295d','#251e47'].forEach((col,i)=>layer(1.7+i*1.25,()=>ridge(i,col,[0,0,3,8,15][i])));
@@ -263,15 +293,23 @@ function move(e){
 }
 addEventListener('pointermove',move);
 addEventListener('pointerdown',move);
-document.addEventListener('pointerleave',()=>tx=ty=0);
+function centerView(){tx=ty=0}
+document.addEventListener('pointerleave',centerView);
+addEventListener('blur',centerView);
+addEventListener('pointerup',e=>{if(e.pointerType==='touch')centerView()});
+const heading=$('h1');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 function render(time){
  ctx=screenPen;
- dx+=(tx-dx)*.14;dy+=(ty-dy)*.14;
+ dx=reduce.matches?0:dx+(tx-dx)*.19;
+ dy=reduce.matches?0:dy+(ty-dy)*.19;
+ // Keep the navigation anchored as the lettering floats in front of the scene.
+ heading.style.transform='translate('+R(-dx*min(innerWidth*.01,14))+'px,'+R(-dy*min(innerHeight*.007,7))+'px)';
+
  const s=reduce.matches?0:time/1000;
- for(let [i,{buffer,depth}] of layers.entries()){
-   let x=reduce.matches?0:R(dx*depth+(i===2?4*sin(s*.11):0));
-   let y=reduce.matches?0:R(dy*depth*.48);
+ for(let [i,{buffer,depth,vertical}] of layers.entries()){
+   let x=reduce.matches?0:R(dx*depth*min(1,W/390)+(i===2?4*sin(s*.11):0));
+   let y=reduce.matches?0:R(dy*vertical);
    ctx.drawImage(buffer,x-20,y-16);
    if(i===0)for(let [a,b,f] of stars){
      ctx.globalAlpha=(.57+.32*sin(f*454+s*1.6))*(1-b/H*1.8);
@@ -365,13 +403,13 @@ function coast(){
  for(let side of [-1,1]){
    const shore=t=>side===1?t:W-t;
    if(beach){
-     for(let i=0;i<W*.35;i++){
+     for(let i=-6;i<W*.35;i++){
        let h=(1-i/(W*.35))*H*(.064+.026*sin(i*.055)+.011*sin(i*.13))+rand()*1.5;
        rect(shore(i),water+1,1,-h,island);
        rect(shore(i),water+1,1,rand()*h*.33,island+'66');
      }
    }else{
-     for(let i=0;i<W*.36;){
+     for(let i=-6;i<W*.36;){
        const w=4+F(rand()*9),h=F((.014+rand()**1.7*.125)*H*(1-i/(W*.45)));
        let a=shore(i)-(side<0?w:0);
        rect(a,water-h,w,h,island);
@@ -400,9 +438,13 @@ function beachFront(){
    }
    if((a<.2||a>.9)&&rand()<.52)line(i,b,i+rand()*12-6,b-rand()*11,dark);
  }
- palm(-.025*W,.85*H,.48*h,.102*W);
  palm(.053*W,.85*H,.25*h,.131*W);
- palm(W*1.03,.86*H,h*.47,-.116*W);
  if(!short)palm(.997*W,.87*H,h*.28,-.135*W);
  ctx.save();ctx.translate(x,y);ctx.scale(1.12,1.12);photographer(0,0);ctx.restore();
+}
+
+function nearPalms(){
+ const h=min(H,W*.88);
+ palm(-.025*W,.85*H,.48*h,.102*W);
+ palm(W*1.03,.86*H,h*.47,-.116*W);
 }
