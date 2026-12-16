@@ -288,17 +288,76 @@ function foreground(){
  photographer(0,0);ctx.restore();
 }
 let dx=0,dy=0,tx=0,ty=0;
+let dragging=false;
 function move(e){
+ if(e.target.closest?.('button,a'))return;
+ dragging=e.pointerType==='touch';
  tx=1-2*e.clientX/innerWidth;ty=1-2*e.clientY/innerHeight;
 }
 addEventListener('pointermove',move);
 addEventListener('pointerdown',move);
-function centerView(){tx=ty=0}
+function centerView(){dragging=false;tx=ty=0}
 document.addEventListener('pointerleave',centerView);
 addEventListener('blur',centerView);
+addEventListener('pointercancel',centerView);
 addEventListener('pointerup',e=>{if(e.pointerType==='touch')centerView()});
 const heading=$('h1');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+// Calibrate from the first valid reading, relative to the current screen axes.
+const tiltButton=$('#tilt');
+const orientation=window.DeviceOrientationEvent;
+const needsPermission=typeof orientation?.requestPermission==='function';
+let neutral=null,permissionGranted=!needsPermission;
+function recalibrate(){
+ neutral=null;
+ centerView();
+}
+function tiltAmount(degrees){
+ const delta=(degrees+540)%360-180;
+ return Math.sign(delta)*min(1,max(0,abs(delta)-.7)/14);
+}
+function tilt({beta,gamma}){
+ if(dragging||document.hidden||reduce.matches||!Number.isFinite(beta)||!Number.isFinite(gamma))return;
+ const rad=Math.PI/180;
+ const angle=(window.screen.orientation?.angle??window.orientation??0)*rad;
+ // Project gravity onto the screen before converting to roll and pitch.
+ const gx=sin(gamma*rad)*cos(beta*rad),gy=sin(beta*rad),gz=cos(gamma*rad)*cos(beta*rad);
+ const horizontal=gx*cos(angle)+gy*sin(angle);
+ const vertical=gy*cos(angle)-gx*sin(angle);
+ const roll=Math.atan2(horizontal,Math.hypot(vertical,gz))/rad;
+ const pitch=Math.atan2(vertical,gz)/rad;
+ if(!neutral||neutral.angle!==angle)neutral={roll,pitch,angle};
+ tx=-tiltAmount(roll-neutral.roll);
+ ty=-tiltAmount(pitch-neutral.pitch);
+ tiltButton.hidden=true;
+}
+function setupTilt(){
+ recalibrate();
+ window.removeEventListener('deviceorientation',tilt);
+ tiltButton.hidden=true;
+ if(!orientation||reduce.matches||!window.isSecureContext)return;
+ window.addEventListener('deviceorientation',tilt);
+ if(!permissionGranted&&navigator.maxTouchPoints>0)tiltButton.hidden=false;
+}
+tiltButton.onclick=async()=>{
+ try{
+   permissionGranted=await orientation.requestPermission()==='granted';
+ }catch{permissionGranted=false}
+ if(permissionGranted)setupTilt();
+ else{
+   window.removeEventListener('deviceorientation',tilt);
+   tiltButton.hidden=true;
+   const status=$('#tilt-status');
+   status.textContent='Lutning är av. Dra med fingret i stället.';
+   setTimeout(()=>status.textContent='',4500);
+ }
+};
+window.screen.orientation?.addEventListener?.('change',recalibrate);
+window.addEventListener('orientationchange',recalibrate);
+document.addEventListener('visibilitychange',recalibrate);
+let reduced=reduce.matches;
+setupTilt();
+
 function render(time){
  ctx=screenPen;
  dx=reduce.matches?0:dx+(tx-dx)*.19;
@@ -337,17 +396,22 @@ function render(time){
 }
 let last=-50;
 function loop(t){
+ if(reduced!==reduce.matches){
+   reduced=reduce.matches;
+   setupTilt();
+   last=-50;
+ }
  if(t-last>32&&(!reduce.matches||last<0)){render(t);last=t}
  requestAnimationFrame(loop);
 }
 function resize(){landscape();last=-50}
-addEventListener('resize',resize);reduce.addEventListener('change',resize);
+addEventListener('resize',resize);
 resize();loop(0);
 
 // Quiet, user-triggered synth arpeggio
 let audio;
-$('button').onclick=async()=>{
- const button=$('button');
+$('#sound').onclick=async()=>{
+ const button=$('#sound');
  if(!audio){
    audio=new AudioContext();
    let step=0;

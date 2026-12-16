@@ -22,7 +22,9 @@
 <svg class="battery" viewBox="0 0 26 12"><path fill-rule="evenodd" d="M0 0H23V4H26V8H23V12H0ZM2 2V10H21V2Z M4 3H8V9H4ZM10 3H14V9H10ZM16 3H20V9H16Z"/></svg>
 <canvas id="tc" width="65" height="7"></canvas>
 </div>
-<button aria-label="Spela musik" aria-pressed="false">
+<button id="tilt" type="button" hidden>Aktivera lutning</button>
+<span id="tilt-status" role="status"></span>
+<button id="sound" aria-label="Spela musik" aria-pressed="false">
 <svg viewBox="0 0 18 14"><path d="M0 5H3V4H4V3H5V2H6V1H8V13H6V12H5V11H4V10H3V9H0Z"/>
 <path class="off" d="M11 4H13V6H15V4H17V6H15V8H17V10H15V8H13V10H11V8H13V6H11Z"/>
 <path class="on" d="M10 4H12V5H13V9H12V10H10V9H11V5H10ZM13 1H15V2H16V4H17V10H16V12H15V13H13V11H14V10H15V4H14V3H13Z"/></svg>
