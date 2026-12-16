@@ -1,0 +1,42 @@
+*{box-sizing:border-box}
+:root{--ink:#221835;--milk:#fff5da;--inset:clamp(16px,3.8vmin,60px);--gap:clamp(12px,1.9vmin,32px)}
+body{margin:0;background:#312953;color:var(--milk);font:bold 20px monospace;overflow:hidden;user-select:none;touch-action:none}
+#world,.finder{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+canvas{image-rendering:pixelated;display:block}
+main{position:absolute;top:34%;left:50%;transform:translate(-50%,-50%);text-align:center;white-space:nowrap;--size:min(71vw,116vh)}
+h1,p,a,.record{font-size:0;margin:0}
+h1 canvas{width:var(--size);filter:drop-shadow(0 .55vmin 0 #412044) drop-shadow(0 .42vmin 0 #281933)}
+p canvas{width:calc(var(--size)*.47);margin:3.2vmin auto 0;filter:drop-shadow(0 2px #672e57)}
+nav{display:flex;justify-content:center;gap:2.6vmin;margin-top:5.2vmin}
+a{position:relative;display:grid;place-items:center;width:clamp(96px,16vmin,240px);height:clamp(40px,5.9vmin,84px);background:#302044;color:var(--milk);box-shadow:inset 0 0 0 3px var(--ink),inset 0 0 0 5px #ffcdac,0 4px var(--ink);transition:transform .12s}
+a:before,a:after{content:'';position:absolute;inset:4px -3px;background:var(--ink);z-index:-1}
+a:after{inset:100% 1px -6px}
+a canvas{position:absolute;height:clamp(13px,1.85vmin,28px)}
+a:hover,a:focus-visible{background:#ffcf95;transform:translateY(-4px);outline:0}
+a:is(:hover,:focus-visible) canvas{filter:brightness(.18)}
+a:active{transform:translateY(3px)}
+.finder{inset:var(--inset);width:auto;height:auto;filter:drop-shadow(0 2px 0 #2a123c55)}
+i{position:absolute;width:clamp(20px,4vmin,70px);aspect-ratio:1;border:solid var(--milk);border-width:3px 0 0 3px}
+i:nth-child(even){right:0;transform:scaleX(-1)}
+i:nth-child(n+3){bottom:0;rotate:x 180deg}
+.record,.battery,#tc,button{position:absolute}
+.record{top:var(--gap);left:var(--gap);display:flex;align-items:center;gap:10px}
+.record:before{content:'';width:clamp(12px,1.8vmin,26px);aspect-ratio:1;background:#ff4d61;clip-path:polygon(25% 0,75% 0,75% 12%,88% 12%,88% 25%,100% 25%,100% 75%,88% 75%,88% 88%,75% 88%,75% 100%,25% 100%,25% 88%,12% 88%,12% 75%,0 75%,0 25%,12% 25%,12% 12%,25% 12%);animation:blink 2s steps(2) infinite}
+@keyframes blink{50%{opacity:.52}}
+.record canvas,#tc{height:clamp(12px,1.8vmin,28px)}
+#tc{bottom:var(--gap);left:var(--gap)}
+svg{fill:currentColor}
+.battery{height:clamp(14px,2.1vmin,32px);right:var(--gap);top:var(--gap)}
+button{right:calc(var(--inset) + var(--gap) - 10px);bottom:calc(var(--inset) + var(--gap) - 10px);padding:10px;display:grid;place-items:center;background:none;border:none;color:inherit;cursor:pointer}
+button:hover{color:#ffb987}
+button svg{height:clamp(22px,3vmin,44px)}
+[aria-pressed=false] .on,[aria-pressed=true] .off{display:none}
+@media(max-aspect-ratio:1/1){
+main{--size:87vw;top:33%}
+p canvas{width:61vw;margin-top:2.6vh}
+nav{gap:4vw;margin-top:4.7vh}
+a{width:25vw;height:clamp(40px,6vh,60px)}
+a canvas{height:clamp(11px,3.3vw,18px)}
+}
+@media(max-height:500px){main{--size:90vh;top:33%}nav{margin-top:4vh}a{height:32px;width:80px}a canvas{height:11px}}
+@media(prefers-reduced-motion:reduce){.record:before{animation:none}a{transition:none}}
