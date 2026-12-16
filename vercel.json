@@ -1,7 +1,48 @@
 {
   "rewrites": [
-    { "source": "/film", "destination": "/index.html" },
-    { "source": "/photo", "destination": "/index.html" },
-    { "source": "/ai", "destination": "/index.html" }
+    {
+      "source": "/film",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/photo",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/ai",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/palmer",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/palmer/film",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/palmer/photo",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/palmer/ai",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/miami",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/miami/film",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/miami/photo",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/miami/ai",
+      "destination": "/index.html"
+    }
   ]
 }

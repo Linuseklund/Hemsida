@@ -40,3 +40,7 @@ a canvas{height:clamp(11px,3.3vw,18px)}
 }
 @media(max-height:500px){main{--size:90vh;top:33%}nav{margin-top:4vh}a{height:32px;width:80px}a canvas{height:11px}}
 @media(prefers-reduced-motion:reduce){.record:before{animation:none}a{transition:none}}
+.palmer{--ink:#351427}
+.palmer a{background:#49182a}
+.miami a{background:#311337}
+:is(.palmer,.miami) a:is(:hover,:focus-visible){background:#ffcf95}
