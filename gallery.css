@@ -3,7 +3,8 @@ body{overflow:auto;touch-action:auto;background:#170f29}
 #world::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 0%,#180f29b0 35%,#150e27e0 84%)}
 main{position:relative;inset:auto;transform:none;width:min(90%,1250px);margin:0 auto;padding:52px 0 75px;white-space:normal;--size:clamp(360px,46vw,620px)}
 header{position:relative;margin:0 auto 54px}
-header nav{position:absolute;left:2px;top:2px;margin:0}
+/* Keep HEM above the full-width parallax heading. */
+header nav{position:absolute;left:2px;top:2px;margin:0;z-index:1}
 nav a{width:102px;height:42px}
 nav a canvas{height:14px}
 h1 canvas{margin:auto}
