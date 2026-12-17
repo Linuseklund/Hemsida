@@ -102,7 +102,7 @@ for(const el of document.querySelectorAll('h1,p,a,.record')){
  el.setAttribute('aria-label',label);el.append(c);
 }
 
-const screenCanvas=$('#world'),screenPen=screenCanvas.getContext('2d');
+const world=$('#world');
 const {round:R,floor:F,sin,cos,abs,min,max,sqrt}=Math;
 let W,H,middle,water,radius,seed,ctx,layers,stars,waves;
 const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -119,12 +119,25 @@ function gradient(y,h,colors){
  colors.forEach((c,i)=>g.addColorStop(i/(colors.length-1),c));
  return g;
 }
-function layer(depth,draw,vertical=depth*.55){
+function layer(depth,draw,vertical=depth*.55,drift=false){
  const buffer=document.createElement('canvas');
  buffer.width=W+40;buffer.height=H+32;
  ctx=buffer.getContext('2d');ctx.translate(20,16);
  draw();
- layers.push({buffer,depth,vertical});
+ // Scale the artwork once. Move whole layers in display coordinates.
+ const sx=innerWidth/W,sy=innerHeight/H;
+ Object.assign(buffer.style,{
+   left:-20*sx+'px',top:-16*sy+'px',
+   width:buffer.width*sx+'px',height:buffer.height*sy+'px'
+ });
+ world.append(buffer);
+ layers.push({buffer,xRange:depth*min(1,W/390)*sx,yRange:vertical*sy,drift});
+ return ctx;
+}
+let starPen,wavePen,birdPen;
+function overlay(depth,vertical){
+ return layer(depth,()=>{},vertical);
+
 }
 function disk(x,y,r,col){
  for(let dy=-r;dy<=r;dy++){
@@ -182,8 +195,9 @@ function ridge(index,color,forest){
 }
 function landscape(){
  seed=51;layers=[];stars=[];waves=[];
- H=screenCanvas.height=R(min(490,max(276,540*innerHeight/innerWidth)));
- W=screenCanvas.width=R(H*innerWidth/innerHeight);
+ world.replaceChildren();
+ H=R(min(490,max(276,540*innerHeight/innerWidth)));
+ W=R(H*innerWidth/innerHeight);
  middle=R(W/2);water=R(H*.721);radius=R(tropical?min(H*(miami?.115:.096),W*.16):min(H*.078,W*.1));
  const sunY=water-radius+R(radius*.21);
  layer(0,()=>{
@@ -194,6 +208,7 @@ function landscape(){
    for(let i=0;i<W*.44;i++)stars.push([rand()*W,rand()**1.4*H*.49,rand()]);
    
  });
+ starPen=overlay(0);
  layer(1,()=>{
    disk(middle,sunY,radius+4,'#ffde7844');disk(middle,sunY,radius+2,'#ffdf893d');
    disk(middle,sunY,radius,gradient(sunY-radius,2*radius,['#fffde5','#fff5ac','#ffcf71']));
@@ -208,7 +223,7 @@ function landscape(){
    for(let [a,b,w,h] of [[-.08,.36,.25,.055],[.86,.31,.26,.049],[.06,.22,.13,.017],[.76,.17,.22,.023],[-.12,.51,.39,.083],[.73,.47,.39,.075],[.14,.55,.18,.018],[.62,.55,.22,.022],[-.05,.59,.43,.042],[.75,.6,.35,.049],[.31,.622,.17,.009],[.53,.653,.23,.012]]){
      cloud(a*W,b*H,w*W,h*H,...(tropical?(b<.4?['#ae3457','#cb3854','#f26560']:['#de4548','#fd6342','#ffae52']):b<.4?['#684187','#884c94','#ad599b']:b<.54?['#aa5188','#d45f8b','#ff9b94']:['#f37c80','#ff9285','#ffbd88']));
    }
- });
+ },3*.55,true);
  layer(1,()=>{
    rect(-20,water,W+40,H,gradient(water,H-water,beach?['#ffb039','#fc6328','#ce383b','#642044','#31132d']:miami?['#ff8250','#f5416d','#93326e','#422062','#210e31']:['#ffa678','#d76a90','#7a4981','#312957','#171733']));
    for(let j=0;j<H-water;j++){
@@ -224,6 +239,7 @@ function landscape(){
      waves.push([(rand()-.5)*(radius*1.6+j*.56),j,1+rand()*radius*.78,rand()*7]);
    }
  });
+ wavePen=overlay(1);
  if(tropical){
    layer(5,coast,0);
    layer(12,beachFront);
@@ -287,10 +303,10 @@ function foreground(){
  ctx.save();ctx.translate(camX,floor);ctx.scale(scale,scale);
  photographer(0,0);ctx.restore();
 }
-let dx=0,dy=0,tx=0,ty=0;
+let dx=0,dy=0,tx=0,ty=0,vx=0,vy=0;
 let dragging=false;
 function move(e){
- if(e.target.closest?.('button,a'))return;
+ if(e.type==='pointerdown'&&e.target.closest?.('button,a'))return;
  dragging=e.pointerType==='touch';
  tx=1-2*e.clientX/innerWidth;ty=1-2*e.clientY/innerHeight;
 }
@@ -358,33 +374,49 @@ document.addEventListener('visibilitychange',recalibrate);
 let reduced=reduce.matches;
 setupTilt();
 
-function render(time){
- ctx=screenPen;
- dx=reduce.matches?0:dx+(tx-dx)*.19;
- dy=reduce.matches?0:dy+(ty-dy)*.19;
- // Keep the navigation anchored as the lettering floats in front of the scene.
- heading.style.transform='translate('+R(-dx*min(innerWidth*.01,14))+'px,'+R(-dy*min(innerHeight*.007,7))+'px)';
+// Exact critically damped response: the same easing on 60 and 120 Hz screens.
+function moveLayers(time,dt){
+ if(reduced){
+   dx=dy=vx=vy=0;
+ }else{
+   const rate=16,decay=Math.exp(-rate*dt);
+   const ax=vx+rate*(dx-tx),ay=vy+rate*(dy-ty);
+   dx=tx+(dx-tx+ax*dt)*decay;
+   dy=ty+(dy-ty+ay*dt)*decay;
+   vx=(vx-rate*ax*dt)*decay;
+   vy=(vy-rate*ay*dt)*decay;
+ }
+ const shift=(el,x,y)=>{el.style.transform='translate3d('+x.toFixed(3)+'px,'+y.toFixed(3)+'px,0)'};
+ shift(heading,-dx*min(innerWidth*.01,14),-dy*min(innerHeight*.007,7));
+ for(const {buffer,xRange,yRange,drift} of layers){
+   const wind=drift?4*sin(time*.00011)*innerWidth/W:0;
+   shift(buffer,dx*xRange+wind,dy*yRange);
+ }
+}
 
- const s=reduce.matches?0:time/1000;
- for(let [i,{buffer,depth,vertical}] of layers.entries()){
-   let x=reduce.matches?0:R(dx*depth*min(1,W/390)+(i===2?4*sin(s*.11):0));
-   let y=reduce.matches?0:R(dy*vertical);
-   ctx.drawImage(buffer,x-20,y-16);
-   if(i===0)for(let [a,b,f] of stars){
+// Keep the ambient animation at its original pixel-art cadence.
+function render(time){
+ const s=time/1000;
+ ctx=starPen;
+ ctx.clearRect(0,0,W,H);
+ for(let [a,b,f] of stars){
      ctx.globalAlpha=(.57+.32*sin(f*454+s*1.6))*(1-b/H*1.8);
      rect(a,b,1,1,'#fff4d9');
      if(f>.94){rect(a-1,b,3,1,'#fff6dc');rect(a,b-1,1,3,'#fff6dc')}
      ctx.globalAlpha=1;
    }
-   if(i===3)for(let [a,b,w,phase] of waves){
+ ctx=wavePen;
+ ctx.clearRect(0,0,W,H);
+ for(let [a,b,w,phase] of waves){
      ctx.globalAlpha=max(0,(1-b/(H-water))*(.8+.35*sin(s*3+phase)));
-     rect(middle+x+a-w/2+sin(s+phase)*3,water+y+b,w,1,b<H*.07?'#fff9b3':'#ffb579');
+     rect(middle+a-w/2+sin(s+phase)*3,water+b,w,1,b<H*.07?'#fff9b3':'#ffb579');
      ctx.globalAlpha=1;
    }
- }
+ ctx=birdPen;
+ ctx.clearRect(-20,-16,W+40,H+32);
  // A flock in the distance
  for(let [x,y,z] of [[.26,.535,4],[.29,.518,3],[.315,.55,2],[.21,.555,3],[.33,.51,2]]){
-   const a=R(x*W+5*sin(s*.23)+dx*3),b=R(y*H+2*sin(s*.6+x*54)+dy*2);
+   const a=R(x*W+5*sin(s*.23)),b=R(y*H+2*sin(s*.6+x*54));
    for(let dir of [-1,1]){
      let k=R(z*(.49+.26*cos(s*2.7+x*120)));
      line(a,b,a+dir*(z-1),b-k,'#412044');
@@ -394,17 +426,26 @@ function render(time){
  const frames=F(s*24);
  type($('#tc'),[F(frames/86400)%100,F(frames/1440)%60,F(frames/24)%60,frames%24].map(n=>('0'+n).slice(-2)).join(':'),1);
 }
-let last=-50;
+let last=-1,lastPaint=-1;
 function loop(t){
  if(reduced!==reduce.matches){
    reduced=reduce.matches;
    setupTilt();
-   last=-50;
+   last=-1;
  }
- if(t-last>32&&(!reduce.matches||last<0)){render(t);last=t}
+ if(!reduced||last<0){
+   const time=reduced?0:t;
+   moveLayers(time,last<0?0:min(.05,(t-last)/1000));
+   if(last<0||t-lastPaint>=32){render(time);lastPaint=t}
+   last=t;
+ }
  requestAnimationFrame(loop);
 }
-function resize(){landscape();last=-50}
+function resize(){
+ landscape();
+ birdPen=overlay(3,2);
+ last=-1;
+}
 addEventListener('resize',resize);
 resize();loop(0);
 

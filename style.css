@@ -50,3 +50,5 @@ a canvas{height:clamp(11px,3.3vw,18px)}
 #tilt,#tilt-status{position:fixed;left:50%;right:auto;transform:translateX(-50%);bottom:calc(var(--inset) + 52px);padding:11px 14px;font:bold 14px monospace;text-align:center;background:#251434;color:var(--milk);border:2px solid #ffcdac;box-shadow:0 3px #160d27;white-space:nowrap}
 #tilt-status{width:min(82vw,345px);white-space:normal}
 @media (orientation:landscape){#tilt,#tilt-status{bottom:var(--inset)}}
+#world{overflow:hidden}
+#world canvas{position:absolute;will-change:transform}
