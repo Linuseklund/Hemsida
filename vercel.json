@@ -59,6 +59,22 @@
     {
       "source": "/original/ai",
       "destination": "/ai.html"
+    },
+    {
+      "source": "/contact",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/miami/contact",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/palmer/contact",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/original/contact",
+      "destination": "/index.html"
     }
   ]
 }

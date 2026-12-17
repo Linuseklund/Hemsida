@@ -14,9 +14,10 @@ function screenTint(){
  $('#world').style.filter={AI:'hue-rotate(165deg)',PHOTO:'sepia(.7) saturate(1.5)',FILM:'grayscale(1) contrast(1.12)'}[page];
 }
 const gallery=!!$('dialog');
-const inner=['FILM','PHOTO','AI'].includes(page);
+const inner=['FILM','PHOTO','AI','CONTACT'].includes(page);
 if(inner && !gallery){
-  screenTint();
+  if(page==='CONTACT')$('address').hidden=false;
+  else screenTint();
   document.title=page+' — Linus Eklund';
   $('h1').textContent=page;
   $('p').textContent='LINUS EKLUND';
@@ -25,6 +26,7 @@ if(inner && !gallery){
 
 // Bitmap glyphs, one bit per pixel.
 const letters={
+ C:[62,127,99,96,96,96,99,127,62],
  L:[96,96,96,96,96,96,96,127,127],
  I:[63,63,12,12,12,12,12,63,63],
  N:[99,99,115,123,127,111,103,99,99],

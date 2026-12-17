@@ -52,3 +52,33 @@ a canvas{height:clamp(11px,3.3vw,18px)}
 @media (orientation:landscape){#tilt,#tilt-status{bottom:var(--inset)}}
 #world{overflow:hidden}
 #world canvas{position:absolute;will-change:transform}
+/* Portfolio and contact */
+nav[aria-label="Portfolio"]:has(a[href$="/contact"]) a{min-width:112px}
+address:not([hidden]){display:grid;justify-content:center;gap:14px;margin-top:3.6vmin;font-style:normal}
+address a{display:flex;justify-content:center;gap:.7em;width:clamp(286px,42vmin,500px);height:clamp(46px,6.6vmin,80px);font-size:clamp(16px,2.1vmin,25px);text-decoration:none;user-select:text;touch-action:manipulation}
+address svg{width:1.25em}
+address a:is(:hover,:focus-visible){color:var(--ink)}
+address:not([hidden])+nav{margin-top:3vmin}
+main:has(address:not([hidden])){top:35%;--size:min(82vw,82vh)}
+main:has(address:not([hidden])) p canvas{margin-top:2.2vmin}
+main:has(address:not([hidden])) h1 canvas{margin-inline:auto}
+main:has(address:not([hidden])) p canvas{min-width:145px}
+@media(max-width:680px), (max-aspect-ratio:1/1){
+ nav:has(a[href$="/contact"]){display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin:4vh auto 0;width:min(78vw,360px)}
+ nav:has(a[href$="/contact"]) a{width:100%;height:clamp(40px,6vh,55px)}
+ nav:has(a[href$="/contact"]) a canvas{height:clamp(12px,3.3vw,16px)}
+ main:has(address:not([hidden])){top:38%;--size:93vw}
+ main:has(address:not([hidden])) p canvas{width:46vw}
+ address:not([hidden])+nav{margin-top:24px}
+}
+@media(max-height:500px){
+ main:has(address:not([hidden])){top:44%;--size:min(63vw,64vh)}
+ address:not([hidden]){margin-top:15px;gap:12px}
+ address a{height:36px;font-size:15px;width:255px}
+ address:not([hidden])+nav{margin-top:16px}
+}
+@media(max-height:500px) and (min-width:560px){
+ nav:has(a[href$="/contact"]){display:flex;width:auto}
+ nav:has(a[href$="/contact"]) a{width:112px;height:35px}
+ address:not([hidden]){grid-template-columns:auto auto}
+}
