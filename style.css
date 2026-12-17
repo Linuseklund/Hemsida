@@ -42,10 +42,10 @@ a canvas{height:clamp(11px,3.3vw,18px)}
 @media(prefers-reduced-motion:reduce){.record:before{animation:none}a{transition:none}}
 .palmer{--ink:#351427}
 .palmer a{background:#49182a}
-.miami a{background:#311337}
-:is(.palmer,.miami) a:is(:hover,:focus-visible){background:#ffcf95}
-.miami main:has(a[href$="/film"]) h1 canvas{filter:drop-shadow(0 .32vmin 0 #411331)}
-.miami main:has(a[href$="/film"]) p canvas{margin-top:2.4vmin}
+:is(.miami,.stockholm) a{background:#311337}
+:is(.palmer,.miami,.stockholm) a:is(:hover,:focus-visible){background:#ffcf95}
+:is(.miami,.stockholm) main:has(a[href$="/film"]) h1 canvas{filter:drop-shadow(0 .32vmin 0 #411331)}
+:is(.miami,.stockholm) main:has(a[href$="/film"]) p canvas{margin-top:2.4vmin}
 #world{overflow:hidden}
 #world canvas{position:absolute;will-change:transform}
 /* Auxiliary link aligned with the viewfinder battery */

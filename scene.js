@@ -2,7 +2,8 @@
 const $=q=>document.querySelector(q);
 const route=location.pathname.split('/').filter(Boolean);
 const page=(route.at(-1)||'').toUpperCase();
-const variant=['palmer','miami','original'].includes(route[0])?route[0]:'miami';
+const variant=['palmer','miami','original'].includes(route[0])?route[0]:'stockholm';
+const stockholm=variant==='stockholm';
 const beach=variant==='palmer', miami=variant==='miami', tropical=beach||miami;
 const prefix=route[0]===variant?'/'+variant:'';
 document.body.className=variant;
@@ -66,7 +67,7 @@ function type(canvas,str,gap,big=false){
    });
    x+=width+gap+(ch===':'?1:0);
  }
- if(big && !inner && miami)return raisedTitle(canvas,pixels,x-gap);
+ if(big && !inner && (miami||stockholm))return raisedTitle(canvas,pixels,x-gap);
  canvas.width=x-gap;canvas.height=big?9:7;
  const pen=canvas.getContext('2d');
  for(let [i,j] of pixels){
@@ -207,10 +208,10 @@ function landscape(){
  world.replaceChildren();
  H=R(min(490,max(276,540*innerHeight/innerWidth)));
  W=R(H*innerWidth/innerHeight);
- middle=R(W/2);water=R(H*.721);radius=R(tropical?min(H*(miami?.115:.096),W*.16):min(H*.078,W*.1));
+ middle=R(W/2);water=R(H*.721);radius=R(stockholm?min(H*.095,W*.145):tropical?min(H*(miami?.115:.096),W*.16):min(H*.078,W*.1));
  const sunY=water-radius+R(radius*.21);
  layer(0,()=>{
-   rect(-20,-16,W+40,H+32,gradient(0,water,beach?['#441942','#9e3855','#ea4c42','#ff752d','#ffac38','#ffe485']:miami?['#2a114e','#85216a','#e23d78','#ff5959','#ff8942','#ffcf59']:['#151738','#373073','#774997','#d069a0','#ff917b','#ffcf80']));
+   rect(-20,-16,W+40,H+32,gradient(0,water,stockholm?['#211344','#602767','#b84178','#f56370','#ff9957','#ffdb83']:beach?['#441942','#9e3855','#ea4c42','#ff752d','#ffac38','#ffe485']:miami?['#2a114e','#85216a','#e23d78','#ff5959','#ff8942','#ffcf59']:['#151738','#373073','#774997','#d069a0','#ff917b','#ffcf80']));
    let glow=ctx.createRadialGradient(middle,sunY,0,middle,sunY,H*.49);
    glow.addColorStop(0,'#ffec8b');glow.addColorStop(.45,'#ff944950');glow.addColorStop(1,'#ff837000');
    rect(0,0,W,H,glow);
@@ -234,7 +235,7 @@ function landscape(){
    }
  },3*.55,true);
  layer(1,()=>{
-   rect(-20,water,W+40,H,gradient(water,H-water,beach?['#ffb039','#fc6328','#ce383b','#642044','#31132d']:miami?['#ff8250','#f5416d','#93326e','#422062','#210e31']:['#ffa678','#d76a90','#7a4981','#312957','#171733']));
+   rect(-20,water,W+40,H,gradient(water,H-water,stockholm?['#ffac67','#dc6774','#8d4778','#412959','#1a173e']:beach?['#ffb039','#fc6328','#ce383b','#642044','#31132d']:miami?['#ff8250','#f5416d','#93326e','#422062','#210e31']:['#ffa678','#d76a90','#7a4981','#312957','#171733']));
    for(let j=0;j<H-water;j++){
      let width=(radius*.8+rand()*radius*.7)*(1+j/H*2);
      rect(middle-width,water+j,2*width,1,j<6?'#ffde89':'#ffb56e52');
@@ -249,6 +250,14 @@ function landscape(){
    }
  });
  wavePen=overlay(1);
+ if(stockholm){
+   layer(2.5,distantRoofs,0);
+   layer(5,stockholmWaterfront,0);
+   layer(8,steamer,0);
+   layer(12,quay);
+   layer(19,lamppost);
+   return;
+ }
  if(tropical){
    layer(5,coast,0);
    layer(12,beachFront);
@@ -461,7 +470,7 @@ function render(time){
  ctx.clearRect(-20,-16,W+40,H+32);
  // A flock in the distance
  for(let [x,y,z] of [[.26,.535,4],[.29,.518,3],[.315,.55,2],[.21,.555,3],[.33,.51,2]]){
-   const a=R(x*W+5*sin(s*.23)),b=R(y*H+2*sin(s*.6+x*54));
+   const a=R((x+(stockholm?.085:0))*W+5*sin(s*.23)),b=R(y*H+2*sin(s*.6+x*54));
    for(let dir of [-1,1]){
      let k=R(z*(.49+.26*cos(s*2.7+x*120)));
      line(a,b,a+dir*(z-1),b-k,'#412044');
@@ -593,4 +602,244 @@ function nearPalms(){
  const h=min(H,W*.88);
  palm(-.025*W,.85*H,.48*h,.102*W);
  palm(W*1.03,.86*H,h*.47,-.116*W);
+}
+
+// Stockholm at dusk. Keep the centre of Riddarfjärden open for the sun.
+function distantRoofs(){
+ for(const [span,base,shade] of [[.06,5,'#dc6871'],[.11,7,'#aa4a69']]){
+   for(let x=-20;x<W+20;){
+     const w=5+F(rand()*13),d=abs(x-middle)/W;
+     const h=R((base+rand()*9)*min(1,(d-span)*9));
+     if(h>0){
+       rect(x,water-h,w,h,shade);
+       rect(x+2,water-h-2,w-4,2,shade);
+       if(rand()>.66)rect(x+3,water-h-4,1,5,shade);
+     }
+     x+=w;
+   }
+ }
+ // The low spans of Centralbron
+ const span=R(min(34,W*.078)),col='#9d465f';
+ for(let x=middle-6*span;x<middle+6*span;x+=span){
+   rect(x,water-5,span,2,col);
+   for(let k=0;k<span;k++){
+     const a=abs(k-span/2)/(span/2);
+     rect(x+k,water-3,1,3*a**5,col);
+   }
+   rect(x,water-7,1,2,col);
+   rect(x,water-7,1,1,'#ffe49e');
+ }
+}
+
+// Build the landmarks in integer pixels, then resize them without smoothing.
+function landmark(x,scale,width,height,draw){
+ const target=ctx, sprite=document.createElement('canvas');
+ sprite.width=width;sprite.height=height;
+ ctx=sprite.getContext('2d');
+ ctx.translate(width/2,height);
+ draw();
+ ctx=target;
+ ctx.imageSmoothingEnabled=false;
+ const w=R(width*scale),h=R(height*scale);
+ ctx.drawImage(sprite,R(x-w/2),water-h,w,h);
+}
+
+function cityHall(){
+ const dark='#3c2048',brick='#792e4a',lit='#c4534d',roof='#312646',copper='#494062';
+ // Lake façade and the colonnade below the Golden Hall.
+ rect(-91,-21,89,21,brick);
+ rect(-91,-28,89,8,roof);
+ rect(-91,-28,89,1,copper);
+ rect(-91,-21,89,1,lit);
+ for(let x=-88;x<-9;x+=6){
+   rect(x,-26,2,2,dark);
+   rect(x,-18,3,6,dark);
+   rect(x,-18,2,5,rand()<.52?'#ffab60':'#af494a');
+   rect(x,-8,4,8,dark);rect(x+1,-9,2,2,dark);
+   rect(x,-7,1,6,lit);
+ }
+ rect(-91,-11,86,1,lit);
+ // Brick tower with a sunlit eastern edge and open copper lantern.
+ rect(-10,-60,21,60,dark);
+ rect(-9,-58,14,57,brick);rect(5,-58,5,58,lit);
+ rect(10,-58,1,57,'#ff9d59');
+ for(let i=0;i<53;i++)rect(-9+rand()*11,-57+rand()*54,2,1,'#57203e66');
+ for(let j=0;j<3;j++){
+   rect(-7+j*4,-54,2,6,dark);
+   rect(-7+j*4,-54,1,5,'#ee804c');
+   rect(-7+j*4,-18,2,5,dark);
+   rect(-7+j*4,-8,2,5,'#ffad5c');
+ }
+ for(let y=-52;y<-5;y+=9)rect(7,y,2,3,brick);
+ rect(-3,-40,1,3,dark);rect(-3,-27,1,3,dark);
+ rect(-11,-60,23,2,roof);rect(-11,-58,22,1,'#f5874f');
+ for(let i=0;i<6;i++){
+   rect(-10+i,-61-i,21-i*2,1,roof);
+   rect(5,-61-i,6-i,1,copper);
+ }
+ for(let x of [-5,-2,1,4])rect(x,-74,2,8,roof);
+ rect(-6,-75,13,2,roof);
+ for(let i=0;i<6;i++)rect(-5+i,-76-i,11-2*i,1,roof);
+ rect(0,-90,1,11,roof);
+ // Tre Kronor
+ for(const [x,y] of [[-4,-89],[4,-89],[0,-84]]){
+   rect(x-2,y-1,5,2,'#ffb435');
+   for(let i=-2;i<=2;i+=2)rect(x+i,y-2,1,2,'#fff6a1');
+   rect(x-1,y+1,3,1,'#9b4b3b');
+ }
+}
+
+function riddarholmen(){
+ const spire='#302044',wall='#672745',lit='#e96f50';
+ rect(-12,-44,24,44,wall);
+ rect(-10,-45,4,44,lit);
+ rect(-14,-46,28,3,spire);
+ for(let x of [-12,11]){
+   rect(x,-56,2,13,spire);
+   rect(x-1,-50,4,6,spire);
+   rect(x,-58,1,2,lit);
+ }
+ // The openwork iron spire, with tapered tiers and corner pinnacles.
+ for(let i=0;i<43;i++){
+   let d=R(9*(1-i/43)**1.5);
+   rect(-d,-47-i,d*2+1,1,spire);
+   if(d>2 && i%5>0){
+     let gap=R((d-2)*sin(i%5*Math.PI/5));
+     rect(-gap,-47-i,gap*2+1,1,'#ff9569');
+     rect(0,-47-i,1,1,spire);
+   }
+ }
+ rect(0,-96,1,8,spire);rect(-2,-94,5,1,spire);
+ disk(0,-89,1,'#ffbd59');
+ for(let x of [-4,1,6]){
+   rect(x,-40,3,11,spire);rect(x+1,-41,1,1,spire);
+   rect(x,-39,1,9,lit);
+ }
+ rect(9,-22,35,22,wall);
+ for(let i=0;i<15;i++)rect(10,-23-i,37-i,1,spire);
+ for(let x=13;x<43;x+=6){
+   rect(x,-18,3,11,spire);rect(x+1,-19,1,11,'#ff9857');
+ }
+}
+
+function storkyrkan(){
+ const shade='#643056',copper='#49284e',gold='#ffd77b';
+ rect(-8,-33,17,33,shade);
+ rect(-9,-34,19,3,copper);
+ disk(0,-29,2,gold);rect(0,-30,1,2,shade);
+ rect(-7,-41,15,7,shade);
+ for(let x=-5;x<6;x+=4)rect(x,-40,2,5,copper);
+ disk(0,-41,7,copper);rect(-9,-42,19,2,copper);
+ rect(-2,-51,5,6,copper);rect(0,-50,1,3,'#ffb35f');
+ disk(0,-52,3,copper);rect(0,-61,1,8,copper);
+ disk(0,-61,1,gold);
+}
+
+function gamlaStan(x,end){
+ const roof='#36234b', walls=['#ae444e','#d6644c','#953956','#ff9255','#bc574d','#74304e'];
+ while(x<end){
+   const w=11+F(rand()*11),h=12+F(rand()*14),y=water-h;
+   const tone=walls[F(rand()*walls.length)],pitch=rand()>.66;
+   rect(x,y,w,h,tone);rect(x+w-4,y,4,h,'#55224c88');
+   const rise=pitch?F(w/2):5;
+   for(let i=0;i<rise;i++){
+     let inset=pitch?i:F(i*.5);
+     rect(x+inset,y-1-i,w-2*inset,1,roof);
+     if(pitch && w-2*inset>4)rect(x+inset+2,y-1-i,w-2*inset-4,1,tone);
+   }
+   rect(x+3,y-rise-2,2,rise,roof);
+   if(!pitch)rect(x+w-6,y-3,2,2,'#f39264');
+   rect(x,y,w,1,'#ffc07588');
+   for(let k=x+2;k<x+w-2;k+=4)for(let j=y+2;j<water-3;j+=5){
+     rect(k,j,2,3,roof);
+     if(rand()>.47)rect(k,j,2,2,rand()>.5?'#ffdf86':'#ffa655');
+   }
+   x+=w;
+ }
+}
+
+function stockholmWaterfront(){
+ const scale=W/H<1.38?min(H/406,W/200):max(1,H/336);
+ const tower=W*.205,church=W*.846,townStart=R(W*(W<H?.652:.728));
+ gamlaStan(-20,tower-15*scale);
+ landmark(tower,scale,184,94,cityHall);
+ if(W/H>1.3)landmark(W*.94,scale,32,63,storkyrkan);
+ gamlaStan(townStart,church-12*scale);
+ landmark(church,scale,96,98,riddarholmen);
+ gamlaStan(R(church+33*scale),W+20);
+ for(const [start,end] of [[-20,R(tower+17*scale)],[townStart-4,W+20]]){
+   rect(start,water-3,end-start,3,'#271b3d');
+   for(let x=start;x<end;x+=8)rect(x,water-3,2,1,'#ffd880');
+ }
+ // Broken mirror image in the ripples beneath each building.
+ ctx.save();
+ const depth=R(H*.145);
+ for(let j=0;j<depth;j++){
+   const shift=R((rand()-.5)*(3+j*.31)+2*sin(j*.8));
+   ctx.globalAlpha=(1-j/depth)*(.5+rand()*.45);
+   ctx.drawImage(ctx.canvas,0,16+water-1-R(j*1.35),W+40,1,-20+shift,water+j,W+40,1);
+ }
+ ctx.restore();
+}
+
+function steamer(){
+ const x=R(W*.343),y=R(water+H*.064),hull='#352042',cream='#ffda91';
+ ctx.save();ctx.translate(x,y);
+ for(let i=0;i<14;i++)rect(-17-rand()*23,rand()*3,rand()*19,1,'#ffb289');
+ for(let i=0;i<7;i++)rect(-17+rand()*6,i+1,32-rand()*8,1,'#60295377');
+ for(let i=0;i<4;i++)rect(-16-i,-1-i,30+2*i,1,hull);
+ rect(-17,-9,30,5,cream);rect(-18,-10,33,1,hull);
+ for(let i=-16;i<13;i+=3)rect(i,-8,2,2,hull);
+ rect(3,-14,8,4,cream);rect(5,-13,5,2,hull);
+ rect(2,-15,10,1,hull);rect(7,-20,1,6,hull);
+ rect(-6,-17,4,7,hull);rect(-6,-15,4,3,'#da5543');
+ ctx.restore();
+}
+
+function quay(){
+ const floor=R(H*.86),x=R(W*(W<H?.675:.631));
+ rect(-20,floor,W+40,H-floor+16,'#15102b');
+ rect(-20,floor,W+40,2,'#733056');
+ for(let i=0;i<W*.55;i++){
+   const j=rand()**2*(H-floor);
+   rect(rand()*W,floor+j,rand()*16,1,j<3?'#eda073':'#342048');
+ }
+ // Wrought-iron rail, behind the camera.
+ for(let k=-22;k<W+22;k+=9){
+   rect(k,floor-16,2,16,ink);
+   if((k+22)%36===0){
+     rect(k-1,floor-18,4,18,ink);
+     disk(k,floor-19,2,ink);
+     rect(k-1,floor-21,2,1,'#fc9261');
+   }
+ }
+ rect(-20,floor-17,W+40,2,ink);
+ rect(-20,floor-4,W+40,1,ink);
+ ctx.save();ctx.translate(x,floor);ctx.scale(1.12,1.12);photographer(0,0);ctx.restore();
+}
+
+function lamppost(){
+ const x=R(W*(W<H?.074:.063)),y=R(H*(W<H?.54:.49)),floor=R(H*.888);
+ ctx.save();ctx.translate(x,y);
+ const height=floor-y;
+ rect(-2,8,5,height-8,ink);
+ rect(2,10,1,height-12,'#632947');
+ rect(-4,height-22,9,23,ink);
+ rect(-6,height-6,13,8,ink);
+ rect(-5,height-23,11,3,ink);
+ rect(-4,14,9,3,ink);
+ const light=ctx.createRadialGradient(0,0,1,0,0,27);
+ light.addColorStop(0,'#ffde70bb');light.addColorStop(1,'#ff995500');
+ rect(-27,-27,54,54,light);
+ rect(0,-20,1,7,ink);disk(0,-18,1,ink);
+ for(let i=0;i<7;i++)rect(-1-i,-15+i,3+2*i,1,ink);
+ rect(-10,-9,21,2,ink);
+ for(let j=0;j<16;j++){
+   const w=8-F(j/5);
+   rect(-w,j-7,2*w+1,1,ink);
+   rect(-w+2,j-7,2*w-3,1,j<3||j>12?'#ffc062':'#fff3ad');
+ }
+ rect(-2,-7,1,16,'#a95943');
+ rect(-6,9,13,2,ink);rect(-4,10,9,3,ink);
+ ctx.restore();
 }
