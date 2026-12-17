@@ -19,14 +19,11 @@ button{position:relative;inset:auto;padding:0;display:block;font:inherit;text-al
 .movie:before{content:'';position:absolute;top:12px;left:12px;width:32px;height:26px;background:#140d28b8}
 .movie:after{content:'';position:absolute;left:24px;top:19px;width:10px;height:12px;background:#fff2da;clip-path:polygon(0 0,25% 0,25% 15%,50% 15%,50% 30%,75% 30%,75% 42%,100% 42%,100% 58%,75% 58%,75% 70%,50% 70%,50% 85%,25% 85%,25% 100%,0 100%)}
 body:has(dialog[open]){overflow:hidden}
-dialog{background:#160f25;color:inherit;width:min(94vw,1150px,calc((100dvh - 120px)*16/9));padding:0;border:1px solid #76546e}
+dialog{background:#160f25;color:inherit;width:min(94vw,1150px,calc((100dvh - 72px)*16/9));padding:0;border:1px solid #76546e}
 dialog::backdrop{background:#080413ed}
 .bar{display:flex;align-items:center;justify-content:space-between;padding-left:14px;font-size:16px}
 #close{width:48px;height:48px;text-align:center}
 iframe{width:100%;aspect-ratio:16/9;display:block;border:0;background:black}
-#external{display:inline-block;font:14px monospace;width:auto;height:auto;background:none;box-shadow:none;padding:14px;transform:none}
-#external:before,#external:after{display:none}
-#external:is(:hover,:focus-visible){color:#ffb987;text-decoration:underline}
 @media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 16px}}
 @media(max-width:560px){
  main{padding-top:35px;--size:78vw}
