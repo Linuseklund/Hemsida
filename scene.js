@@ -330,10 +330,7 @@ addEventListener('pointerup',e=>{if(e.pointerType==='touch')centerView()});
 const heading=$('h1');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 // Calibrate from the first valid reading, relative to the current screen axes.
-const tiltButton=$('#tilt');
-const orientation=window.DeviceOrientationEvent;
-const needsPermission=typeof orientation?.requestPermission==='function';
-let neutral=null,permissionGranted=!needsPermission;
+let neutral=null;
 function recalibrate(){
  neutral=null;
  centerView();
@@ -355,30 +352,16 @@ function tilt({beta,gamma}){
  if(!neutral||neutral.angle!==angle)neutral={roll,pitch,angle};
  tx=-tiltAmount(roll-neutral.roll);
  ty=-tiltAmount(pitch-neutral.pitch);
- tiltButton.hidden=true;
 }
 function setupTilt(){
  if(gallery)return;
  recalibrate();
  window.removeEventListener('deviceorientation',tilt);
- tiltButton.hidden=true;
- if(!orientation||reduce.matches||!window.isSecureContext)return;
- window.addEventListener('deviceorientation',tilt);
- if(!permissionGranted&&navigator.maxTouchPoints>0)tiltButton.hidden=false;
-}
-if(tiltButton)tiltButton.onclick=async()=>{
- try{
-   permissionGranted=await orientation.requestPermission()==='granted';
- }catch{permissionGranted=false}
- if(permissionGranted)setupTilt();
- else{
-   window.removeEventListener('deviceorientation',tilt);
-   tiltButton.hidden=true;
-   const status=$('#tilt-status');
-   status.textContent='Lutning är av. Dra med fingret i stället.';
-   setTimeout(()=>status.textContent='',4500);
+ // Use only orientation readings the browser already permits.
+ if(window.isSecureContext&&!reduce.matches){
+  window.addEventListener('deviceorientation',tilt);
  }
-};
+}
 window.screen.orientation?.addEventListener?.('change',recalibrate);
 window.addEventListener('orientationchange',recalibrate);
 document.addEventListener('visibilitychange',recalibrate);
