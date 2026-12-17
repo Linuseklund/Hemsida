@@ -10,7 +10,7 @@
     },
     {
       "source": "/ai",
-      "destination": "/index.html"
+      "destination": "/ai.html"
     },
     {
       "source": "/palmer",
@@ -26,7 +26,7 @@
     },
     {
       "source": "/palmer/ai",
-      "destination": "/index.html"
+      "destination": "/ai.html"
     },
     {
       "source": "/miami",
@@ -42,7 +42,7 @@
     },
     {
       "source": "/miami/ai",
-      "destination": "/index.html"
+      "destination": "/ai.html"
     },
     {
       "source": "/original",
@@ -58,7 +58,7 @@
     },
     {
       "source": "/original/ai",
-      "destination": "/index.html"
+      "destination": "/ai.html"
     }
   ]
 }

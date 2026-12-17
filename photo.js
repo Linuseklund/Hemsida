@@ -2,6 +2,11 @@
 const viewer=document.querySelector('#viewer');
 const full=document.querySelector('#full');
 const photos=Array.from(document.querySelectorAll('.photo'));
+const clips=document.querySelectorAll('.clips video');
+function pauseClips(except){
+ for(const clip of clips)if(clip!==except)clip.pause();
+}
+for(const clip of clips)clip.addEventListener('play',()=>pauseClips(clip));
 let current=0,start;
 function showPhoto(index){
  current=(index+photos.length)%photos.length;
@@ -11,6 +16,7 @@ function showPhoto(index){
  document.querySelector('#counter').textContent=(current+1)+' / '+photos.length;
 }
 photos.forEach((photo,i)=>photo.onclick=()=>{
+ pauseClips();
  showPhoto(i);
  viewer.showModal();
 });

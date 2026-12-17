@@ -6,7 +6,10 @@ const variant=['palmer','miami','original'].includes(route[0])?route[0]:'miami';
 const beach=variant==='palmer', miami=variant==='miami', tropical=beach||miami;
 const prefix=route[0]===variant?'/'+variant:'';
 document.body.className=variant;
-for(const link of document.querySelectorAll('nav a'))link.href=prefix+link.getAttribute('href');
+for(const link of document.querySelectorAll('nav a')){
+ const path=link.getAttribute('href');
+ link.href=path==='/'?(prefix||'/'):prefix+path;
+}
 function screenTint(){
  $('#world').style.filter={AI:'hue-rotate(165deg)',PHOTO:'sepia(.7) saturate(1.5)',FILM:'grayscale(1) contrast(1.12)'}[page];
 }
@@ -540,10 +543,6 @@ function beachFront(){
    let b=R(H*(.941-.175*Math.exp(-((a-.035)**2)/.022)-.176*Math.exp(-((a-1)**2)/.11))+sin(i*.093)+rand());
    b=min(b,y+R(max(0,x-i-16,i-x-35)*.68+rand()*1.5));
    rect(i,b,1,H,dark);
-   if(i<x-18&&i>W*.16){
-     rect(i,b-1,1,1,'#ff9977');
-     rect(i,b-6+sin(i*.18)*2,1,1,'#ffcc91');
-   }
    if((a<.2||a>.9)&&rand()<.52)line(i,b,i+rand()*12-6,b-rand()*11,dark);
  }
  palm(.053*W,.85*H,.25*h,.131*W);
