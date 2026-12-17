@@ -10,8 +10,9 @@ for(const link of document.querySelectorAll('nav a'))link.href=prefix+link.getAt
 function screenTint(){
  $('#world').style.filter={AI:'hue-rotate(165deg)',PHOTO:'sepia(.7) saturate(1.5)',FILM:'grayscale(1) contrast(1.12)'}[page];
 }
+const gallery=!!$('dialog');
 const inner=['FILM','PHOTO','AI'].includes(page);
-if(inner){
+if(inner && !gallery){
   screenTint();
   document.title=page+' — Linus Eklund';
   $('h1').textContent=page;
@@ -94,7 +95,7 @@ function raisedTitle(canvas,pixels,width){
    if(!solid(i,j+1))tile(x,y+3,unit,1,'#ff996a');
  }
 }
-for(const el of document.querySelectorAll('h1,p,a,.record')){
+for(const el of document.querySelectorAll('h1,p,nav a,.record,h2')){
  const label=el.textContent, c=document.createElement('canvas');
  c.setAttribute('aria-hidden','true');
  type(c,label,el.matches('p')?4:el.matches('a')?2:1,el.matches('h1'));
@@ -306,6 +307,7 @@ function foreground(){
 let dx=0,dy=0,tx=0,ty=0,vx=0,vy=0;
 let dragging=false;
 function move(e){
+ if(gallery&&e.pointerType==='touch')return;
  if(e.type==='pointerdown'&&e.target.closest?.('button,a'))return;
  dragging=e.pointerType==='touch';
  tx=1-2*e.clientX/innerWidth;ty=1-2*e.clientY/innerHeight;
@@ -348,6 +350,7 @@ function tilt({beta,gamma}){
  tiltButton.hidden=true;
 }
 function setupTilt(){
+ if(gallery)return;
  recalibrate();
  window.removeEventListener('deviceorientation',tilt);
  tiltButton.hidden=true;
@@ -355,7 +358,7 @@ function setupTilt(){
  window.addEventListener('deviceorientation',tilt);
  if(!permissionGranted&&navigator.maxTouchPoints>0)tiltButton.hidden=false;
 }
-tiltButton.onclick=async()=>{
+if(tiltButton)tiltButton.onclick=async()=>{
  try{
    permissionGranted=await orientation.requestPermission()==='granted';
  }catch{permissionGranted=false}
@@ -424,7 +427,7 @@ function render(time){
    }
  }
  const frames=F(s*24);
- type($('#tc'),[F(frames/86400)%100,F(frames/1440)%60,F(frames/24)%60,frames%24].map(n=>('0'+n).slice(-2)).join(':'),1);
+ if(!gallery)type($('#tc'),[F(frames/86400)%100,F(frames/1440)%60,F(frames/24)%60,frames%24].map(n=>('0'+n).slice(-2)).join(':'),1);
 }
 let last=-1,lastPaint=-1;
 function loop(t){
@@ -433,7 +436,7 @@ function loop(t){
    setupTilt();
    last=-1;
  }
- if(!reduced||last<0){
+ if((!reduced||last<0)&&(!gallery||!document.querySelector('dialog[open]'))){
    const time=reduced?0:t;
    moveLayers(time,last<0?0:min(.05,(t-last)/1000));
    if(last<0||t-lastPaint>=32){render(time);lastPaint=t}
@@ -451,7 +454,7 @@ resize();loop(0);
 
 // Quiet, user-triggered synth arpeggio
 let audio;
-$('#sound').onclick=async()=>{
+if($('#sound'))$('#sound').onclick=async()=>{
  const button=$('#sound');
  if(!audio){
    audio=new AudioContext();

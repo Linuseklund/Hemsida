@@ -2,11 +2,11 @@
   "rewrites": [
     {
       "source": "/film",
-      "destination": "/index.html"
+      "destination": "/film.html"
     },
     {
       "source": "/photo",
-      "destination": "/index.html"
+      "destination": "/photo.html"
     },
     {
       "source": "/ai",
@@ -18,11 +18,11 @@
     },
     {
       "source": "/palmer/film",
-      "destination": "/index.html"
+      "destination": "/film.html"
     },
     {
       "source": "/palmer/photo",
-      "destination": "/index.html"
+      "destination": "/photo.html"
     },
     {
       "source": "/palmer/ai",
@@ -34,11 +34,11 @@
     },
     {
       "source": "/miami/film",
-      "destination": "/index.html"
+      "destination": "/film.html"
     },
     {
       "source": "/miami/photo",
-      "destination": "/index.html"
+      "destination": "/photo.html"
     },
     {
       "source": "/miami/ai",
@@ -50,11 +50,11 @@
     },
     {
       "source": "/original/film",
-      "destination": "/index.html"
+      "destination": "/film.html"
     },
     {
       "source": "/original/photo",
-      "destination": "/index.html"
+      "destination": "/photo.html"
     },
     {
       "source": "/original/ai",
