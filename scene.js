@@ -16,7 +16,10 @@ function screenTint(){
 const gallery=!!$('dialog');
 const inner=['FILM','PHOTO','AI','CONTACT'].includes(page);
 if(inner && !gallery){
-  if(page==='CONTACT')$('address').hidden=false;
+  if(page==='CONTACT'){
+    $('address').hidden=false;
+    $('.corner').remove();
+  }
   else screenTint();
   document.title=page+' — Linus Eklund';
   $('h1').textContent=page;
