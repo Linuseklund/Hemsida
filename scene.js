@@ -314,11 +314,16 @@ function foreground(){
 }
 let dx=0,dy=0,tx=0,ty=0,vx=0,vy=0;
 let dragging=false;
+let driftTime=0,automatic=1,lastInput=-Infinity;
+function steer(x,y){
+ tx=x;ty=y;
+ lastInput=performance.now();
+}
 function move(e){
  if(gallery&&e.pointerType==='touch')return;
  if(e.type==='pointerdown'&&e.target.closest?.('button,a'))return;
  dragging=e.pointerType==='touch';
- tx=1-2*e.clientX/innerWidth;ty=1-2*e.clientY/innerHeight;
+ steer(1-2*e.clientX/innerWidth,1-2*e.clientY/innerHeight);
 }
 addEventListener('pointermove',move);
 addEventListener('pointerdown',move);
@@ -341,6 +346,12 @@ function recalibrate(){
 function tiltAmount(degrees){
  const delta=(degrees+540)%360-180;
  return Math.sign(delta)*min(1,max(0,abs(delta)-.45)/11);
+}
+function steerTilt(roll,pitch){
+ const x=-tiltAmount(roll),y=-tiltAmount(pitch);
+ // Ignore tiny sensor fluctuations when resting.
+ if(Math.hypot(x,y)>.06)steer(x,y);
+ else tx=ty=0;
 }
 function tilt({alpha,beta,gamma}){
  if(dragging||document.hidden||reduce.matches||!Number.isFinite(beta)||!Number.isFinite(gamma))return;
@@ -366,8 +377,7 @@ function tilt({alpha,beta,gamma}){
  const vertical=y*cos(angle)-x*sin(angle);
  // Also respond to rolling the phone like a steering wheel.
  const roll=(lean-neutral.lean)*Math.hypot(neutral.right[2],neutral.up[2]);
- tx=-tiltAmount(Math.atan2(horizontal+roll,z)/rad);
- ty=-tiltAmount(Math.atan2(vertical,z)/rad);
+ steerTilt(Math.atan2(horizontal+roll,z)/rad,Math.atan2(vertical,z)/rad);
 }
 
 // Some browsers supply gravity readings without orientation angles.
@@ -381,8 +391,7 @@ function motion({accelerationIncludingGravity:gravity}){
  const roll=Math.atan2(horizontal,Math.hypot(vertical,z))/rad;
  const pitch=Math.atan2(vertical,z)/rad;
  if(!neutral||neutral.angle!==angle||neutral.right)neutral={angle,roll,pitch};
- tx=-tiltAmount(roll-neutral.roll);
- ty=-tiltAmount(pitch-neutral.pitch);
+ steerTilt(roll-neutral.roll,pitch-neutral.pitch);
 }
 function setupTilt(){
  recalibrate();
@@ -405,10 +414,20 @@ function moveLayers(time,dt){
  if(reduced){
    dx=dy=vx=vy=0;
  }else{
+   let targetX=tx,targetY=ty;
+   if(!inner){
+    // Let the foreground drift slowly while the visitor is idle. Blend
+    // back to the same continuous path after touch, tilt or mouse input.
+    driftTime+=dt;
+    const manual=dragging||time-lastInput<1600;
+    automatic+=((manual?0:1)-automatic)*(1-Math.exp(-dt/(manual ? .045 : 1.2)));
+    targetX=tx*(1-automatic)+automatic*.6*sin(driftTime*2*Math.PI/18);
+    targetY=ty*(1-automatic)+automatic*.24*sin(driftTime*2*Math.PI/27);
+   }
    const rate=16,decay=Math.exp(-rate*dt);
-   const ax=vx+rate*(dx-tx),ay=vy+rate*(dy-ty);
-   dx=tx+(dx-tx+ax*dt)*decay;
-   dy=ty+(dy-ty+ay*dt)*decay;
+   const ax=vx+rate*(dx-targetX),ay=vy+rate*(dy-targetY);
+   dx=targetX+(dx-targetX+ax*dt)*decay;
+   dy=targetY+(dy-targetY+ay*dt)*decay;
    vx=(vx-rate*ax*dt)*decay;
    vy=(vy-rate*ay*dt)*decay;
  }
