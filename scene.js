@@ -329,37 +329,69 @@ addEventListener('pointercancel',centerView);
 addEventListener('pointerup',e=>{if(e.pointerType==='touch')centerView()});
 const heading=$('h1');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-// Calibrate from the first valid reading, relative to the current screen axes.
-let neutral=null;
+// Use the first screen pose as the reference, including when held upright.
+const rad=Math.PI/180;
+const screenAngle=()=> (window.screen.orientation?.angle??window.orientation??0)*rad;
+let neutral=null,lastOrientation=-Infinity;
 function recalibrate(){
  neutral=null;
+ lastOrientation=-Infinity;
  centerView();
 }
 function tiltAmount(degrees){
  const delta=(degrees+540)%360-180;
- return Math.sign(delta)*min(1,max(0,abs(delta)-.7)/14);
+ return Math.sign(delta)*min(1,max(0,abs(delta)-.45)/11);
 }
-function tilt({beta,gamma}){
+function tilt({alpha,beta,gamma}){
  if(dragging||document.hidden||reduce.matches||!Number.isFinite(beta)||!Number.isFinite(gamma))return;
- const rad=Math.PI/180;
- const angle=(window.screen.orientation?.angle??window.orientation??0)*rad;
- // Project gravity onto the screen before converting to roll and pitch.
- const gx=sin(gamma*rad)*cos(beta*rad),gy=sin(beta*rad),gz=cos(gamma*rad)*cos(beta*rad);
- const horizontal=gx*cos(angle)+gy*sin(angle);
- const vertical=gy*cos(angle)-gx*sin(angle);
- const roll=Math.atan2(horizontal,Math.hypot(vertical,gz))/rad;
- const pitch=Math.atan2(vertical,gz)/rad;
- if(!neutral||neutral.angle!==angle)neutral={roll,pitch,angle};
+ lastOrientation=performance.now();
+ const angle=screenAngle();
+ const a=(alpha??0)*rad,b=beta*rad,g=gamma*rad;
+ const ca=cos(a),sa=sin(a),cb=cos(b),sb=sin(b),cg=cos(g),sg=sin(g);
+ // DeviceOrientation uses intrinsic Z-X-Y rotations. Track the screen normal,
+ // since gravity alone cannot measure a turn about a vertical axis.
+ const nx=ca*sg+sa*sb*cg,ny=sa*sg-ca*sb*cg,nz=cb*cg;
+ const lean=sg*cb*cos(angle)+sb*sin(angle);
+ if(!neutral||neutral.angle!==angle||!neutral.right){
+  neutral={
+   angle,lean,
+   right:[ca*cg-sa*sb*sg,sa*cg+ca*sb*sg,-cb*sg],
+   up:[-sa*cb,ca*cb,sb],
+   normal:[nx,ny,nz]
+  };
+ }
+ const dot=([x,y,z])=>x*nx+y*ny+z*nz;
+ const x=dot(neutral.right),y=-dot(neutral.up),z=dot(neutral.normal);
+ const horizontal=x*cos(angle)+y*sin(angle);
+ const vertical=y*cos(angle)-x*sin(angle);
+ // Also respond to rolling the phone like a steering wheel.
+ const roll=(lean-neutral.lean)*Math.hypot(neutral.right[2],neutral.up[2]);
+ tx=-tiltAmount(Math.atan2(horizontal+roll,z)/rad);
+ ty=-tiltAmount(Math.atan2(vertical,z)/rad);
+}
+
+// Some browsers supply gravity readings without orientation angles.
+function motion({accelerationIncludingGravity:gravity}){
+ if(performance.now()-lastOrientation<750||!gravity||dragging||document.hidden||reduce.matches)return;
+ const {x,y,z}=gravity;
+ if(![x,y,z].every(Number.isFinite)||Math.hypot(x,y,z)<1)return;
+ const angle=screenAngle();
+ const horizontal=-x*cos(angle)+y*sin(angle);
+ const vertical=y*cos(angle)+x*sin(angle);
+ const roll=Math.atan2(horizontal,Math.hypot(vertical,z))/rad;
+ const pitch=Math.atan2(vertical,z)/rad;
+ if(!neutral||neutral.angle!==angle||neutral.right)neutral={angle,roll,pitch};
  tx=-tiltAmount(roll-neutral.roll);
  ty=-tiltAmount(pitch-neutral.pitch);
 }
 function setupTilt(){
- if(gallery)return;
  recalibrate();
  window.removeEventListener('deviceorientation',tilt);
- // Use only orientation readings the browser already permits.
+ window.removeEventListener('devicemotion',motion);
+ // Listen only for readings the browser already permits, without a prompt.
  if(window.isSecureContext&&!reduce.matches){
   window.addEventListener('deviceorientation',tilt);
+  window.addEventListener('devicemotion',motion);
  }
 }
 window.screen.orientation?.addEventListener?.('change',recalibrate);
