@@ -144,7 +144,7 @@ function layer(depth,draw,vertical=depth*.55,drift=false){
  layers.push({buffer,xRange:depth*min(1,W/390)*sx,yRange:vertical*sy,drift});
  return ctx;
 }
-let starPen,wavePen,birdPen;
+let starPen,wavePen,birdPen,moveTrain;
 function overlay(depth,vertical){
  return layer(depth,()=>{},vertical);
 
@@ -252,6 +252,7 @@ function landscape(){
  wavePen=overlay(1);
  if(stockholm){
    layer(2.5,distantRoofs,0);
+   moveTrain=metro(layers.at(-1));
    layer(5,stockholmWaterfront,0);
    layer(8,steamer,0);
    layer(12,quay);
@@ -446,6 +447,7 @@ function moveLayers(time,dt){
    const wind=drift?4*sin(time*.00011)*innerWidth/W:0;
    shift(buffer,dx*xRange+wind,dy*yRange);
  }
+ if(stockholm)moveTrain(time);
 }
 
 // Keep the ambient animation at its original pixel-art cadence.
@@ -618,9 +620,10 @@ function distantRoofs(){
      x+=w;
    }
  }
- // The low spans of Centralbron
+ // Extend the bridge behind both banks even on ultrawide screens.
  const span=R(min(34,W*.078)),col='#9d465f';
- for(let x=middle-6*span;x<middle+6*span;x+=span){
+ const reach=Math.ceil(W*.35/span)*span;
+ for(let x=middle-reach;x<middle+reach;x+=span){
    rect(x,water-5,span,2,col);
    for(let k=0;k<span;k++){
      const a=abs(k-span/2)/(span/2);
@@ -629,6 +632,54 @@ function distantRoofs(){
    rect(x,water-7,1,2,col);
    rect(x,water-7,1,1,'#ffe49e');
  }
+}
+
+// Paint one blue SL train, then move the sprite at the bridge's parallax depth.
+function metro(bridge){
+ const train=document.createElement('canvas');
+ const car=W<320?20:26;
+ train.width=car*3;
+ train.height=7;
+ const target=ctx;
+ ctx=train.getContext('2d');
+ const navy='#252443',blue='#356caa';
+ rect(1,3,train.width-2,3,navy);
+ for(let x=0;x<train.width;x+=car){
+   rect(x+1,0,car-3,1,'#97556b');
+   rect(x,1,car-1,5,navy);
+   rect(x+1,1,car-3,1,'#98c2d4');
+   rect(x,4,car-1,2,blue);
+   for(let j=2;j<car-3;j+=3){
+     rect(x+j,2,2,2,j%2?'#ffb46b':'#ffe6a3');
+   }
+   for(const j of [4,car-7]){
+     rect(x+j,2,1,4,navy);
+     rect(x+j-1,6,3,1,navy);
+   }
+ }
+ rect(0,4,2,1,'#ff5651');
+ rect(train.width-3,4,3,1,'#fffade');
+ ctx=target;
+ const sx=innerWidth/W,sy=innerHeight/H;
+ Object.assign(train.style,{
+   left:'0',top:(water-5-train.height)*sy+'px',
+   width:train.width*sx+'px',height:train.height*sy+'px'
+ });
+ world.append(train);
+
+ // Reverse out of sight behind City Hall and Riddarholmen.
+ const interval=12000,crossing=8000;
+ const left=W*.205-train.width,right=W*.795;
+ return time=>{
+   const elapsed=time%interval;
+   const waiting=reduced||elapsed>=crossing;
+   train.style.visibility=waiting?'hidden':'visible';
+   if(waiting)return;
+   const east=F(time/interval)%2===0;
+   const progress=elapsed/crossing;
+   const x=left+(right-left)*(east?progress:1-progress);
+   train.style.transform='translate3d('+(x*sx+dx*bridge.xRange)+'px,0,0) scaleX('+(east?1:-1)+')';
+ };
 }
 
 // Build the landmarks in integer pixels, then resize them without smoothing.
