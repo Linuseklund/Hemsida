@@ -862,14 +862,16 @@ function steamer(){
  ctx=target;
 
  const place=placeSprite(boat,R(water+H*.064)-20);
- const depth=8*min(1,W/390),margin=boat.width/2+depth;
+ // Match the water's parallax so the idle drift doesn't overpower the boat.
+ const depth=min(1,W/390),margin=boat.width/2+depth;
  const distance=W+2*margin,start=(W*.343+margin)/distance;
+ const crossing=760000;
  return time=>{
    // Allow the whole wake to leave the frame before changing direction.
-   const phase=(start+time/38000)%2;
+   const phase=(start+time/crossing)%2;
    const progress=phase<1?phase:2-phase;
    const x=progress*distance-margin-boat.width/2+dx*depth;
-   place(x*innerWidth/W,.45*sin(time*2*Math.PI/5200),phase<1);
+   place(x*innerWidth/W,.15*sin(time*2*Math.PI/10000),phase<1);
  };
 }
 
