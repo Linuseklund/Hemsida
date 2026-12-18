@@ -679,7 +679,7 @@ function metro(bridge){
  const place=placeSprite(train,water-5-train.height);
 
  // Reverse out of sight behind City Hall and Riddarholmen.
- const interval=12000,crossing=8000;
+ const interval=12000,crossing=10000;
  const left=W*.205-train.width,right=W*.795;
  return time=>{
    const elapsed=time%interval;
