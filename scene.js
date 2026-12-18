@@ -144,7 +144,7 @@ function layer(depth,draw,vertical=depth*.55,drift=false){
  layers.push({buffer,xRange:depth*min(1,W/390)*sx,yRange:vertical*sy,drift});
  return ctx;
 }
-let starPen,wavePen,birdPen,moveTrain;
+let starPen,wavePen,birdPen,moveTrain,moveBoat;
 function overlay(depth,vertical){
  return layer(depth,()=>{},vertical);
 
@@ -254,7 +254,7 @@ function landscape(){
    layer(2.5,distantRoofs,0);
    moveTrain=metro(layers.at(-1));
    layer(5,stockholmWaterfront,0);
-   layer(8,steamer,0);
+   moveBoat=steamer();
    layer(12,quay);
    layer(19,lamppost);
    return;
@@ -447,7 +447,10 @@ function moveLayers(time,dt){
    const wind=drift?4*sin(time*.00011)*innerWidth/W:0;
    shift(buffer,dx*xRange+wind,dy*yRange);
  }
- if(stockholm)moveTrain(time);
+ if(stockholm){
+   moveTrain(time);
+   moveBoat(time);
+ }
 }
 
 // Keep the ambient animation at its original pixel-art cadence.
@@ -634,7 +637,20 @@ function distantRoofs(){
  }
 }
 
-// Paint one blue SL train, then move the sprite at the bridge's parallax depth.
+// Keep moving sprites on the same pixel grid as the landscape.
+function placeSprite(sprite,y){
+ const sx=innerWidth/W,sy=innerHeight/H;
+ Object.assign(sprite.style,{
+   left:'0',top:y*sy+'px',
+   width:sprite.width*sx+'px',height:sprite.height*sy+'px'
+ });
+ world.append(sprite);
+ return (x,bob,east)=>{
+   sprite.style.transform='translate3d('+x+'px,'+bob*sy+'px,0) scaleX('+(east?1:-1)+')';
+ };
+}
+
+// Backlit metro, with just a little sunset light in the windows.
 function metro(bridge){
  const train=document.createElement('canvas');
  const car=W<320?20:26;
@@ -642,30 +658,25 @@ function metro(bridge){
  train.height=7;
  const target=ctx;
  ctx=train.getContext('2d');
- const navy='#252443',blue='#356caa';
+ const navy='#271c39',blue='#352647';
  rect(1,3,train.width-2,3,navy);
  for(let x=0;x<train.width;x+=car){
-   rect(x+1,0,car-3,1,'#97556b');
+   rect(x+1,0,car-3,1,'#4e2d48');
    rect(x,1,car-1,5,navy);
-   rect(x+1,1,car-3,1,'#98c2d4');
+   rect(x+1,1,car-3,1,'#39243e');
    rect(x,4,car-1,2,blue);
    for(let j=2;j<car-3;j+=3){
-     rect(x+j,2,2,2,j%2?'#ffb46b':'#ffe6a3');
+     rect(x+j,2,2,2,j%2?'#935057':'#c0775b');
    }
    for(const j of [4,car-7]){
      rect(x+j,2,1,4,navy);
      rect(x+j-1,6,3,1,navy);
    }
  }
- rect(0,4,2,1,'#ff5651');
- rect(train.width-3,4,3,1,'#fffade');
+ rect(0,4,1,1,'#db5753');
+ rect(train.width-2,4,2,1,'#ffcf84');
  ctx=target;
- const sx=innerWidth/W,sy=innerHeight/H;
- Object.assign(train.style,{
-   left:'0',top:(water-5-train.height)*sy+'px',
-   width:train.width*sx+'px',height:train.height*sy+'px'
- });
- world.append(train);
+ const place=placeSprite(train,water-5-train.height);
 
  // Reverse out of sight behind City Hall and Riddarholmen.
  const interval=12000,crossing=8000;
@@ -678,7 +689,7 @@ function metro(bridge){
    const east=F(time/interval)%2===0;
    const progress=elapsed/crossing;
    const x=left+(right-left)*(east?progress:1-progress);
-   train.style.transform='translate3d('+(x*sx+dx*bridge.xRange)+'px,0,0) scaleX('+(east?1:-1)+')';
+   place(x*innerWidth/W+dx*bridge.xRange,0,east);
  };
 }
 
@@ -834,8 +845,12 @@ function stockholmWaterfront(){
 }
 
 function steamer(){
- const x=R(W*.343),y=R(water+H*.064),hull='#352042',cream='#ffda91';
- ctx.save();ctx.translate(x,y);
+ // Mirror the wake and reflection with the hull on each return trip.
+ const boat=document.createElement('canvas'),target=ctx;
+ boat.width=80;boat.height=28;
+ ctx=boat.getContext('2d');
+ ctx.translate(boat.width/2,20);
+ const hull='#352042',cream='#ffda91';
  for(let i=0;i<14;i++)rect(-17-rand()*23,rand()*3,rand()*19,1,'#ffb289');
  for(let i=0;i<7;i++)rect(-17+rand()*6,i+1,32-rand()*8,1,'#60295377');
  for(let i=0;i<4;i++)rect(-16-i,-1-i,30+2*i,1,hull);
@@ -844,7 +859,18 @@ function steamer(){
  rect(3,-14,8,4,cream);rect(5,-13,5,2,hull);
  rect(2,-15,10,1,hull);rect(7,-20,1,6,hull);
  rect(-6,-17,4,7,hull);rect(-6,-15,4,3,'#da5543');
- ctx.restore();
+ ctx=target;
+
+ const place=placeSprite(boat,R(water+H*.064)-20);
+ const depth=8*min(1,W/390),margin=boat.width/2+depth;
+ const distance=W+2*margin,start=(W*.343+margin)/distance;
+ return time=>{
+   // Allow the whole wake to leave the frame before changing direction.
+   const phase=(start+time/38000)%2;
+   const progress=phase<1?phase:2-phase;
+   const x=progress*distance-margin-boat.width/2+dx*depth;
+   place(x*innerWidth/W,.45*sin(time*2*Math.PI/5200),phase<1);
+ };
 }
 
 function quay(){
