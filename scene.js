@@ -653,8 +653,9 @@ function placeSprite(sprite,y){
 // Backlit metro, with just a little sunset light in the windows.
 function metro(bridge){
  const train=document.createElement('canvas');
- const car=W<320?20:26;
- train.width=car*3;
+ // Shorter cars keep all five visible together on narrow screens.
+ const car=W<220?14:W<270?17:W<350?20:26;
+ train.width=car*5;
  train.height=7;
  const target=ctx;
  ctx=train.getContext('2d');
@@ -679,7 +680,7 @@ function metro(bridge){
  const place=placeSprite(train,water-5-train.height);
 
  // Reverse out of sight behind City Hall and Riddarholmen.
- const interval=12000,crossing=10000;
+ const crossing=18000,interval=crossing+2000;
  const left=W*.205-train.width,right=W*.795;
  return time=>{
    const elapsed=time%interval;
